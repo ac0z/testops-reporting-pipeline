@@ -1,0 +1,61 @@
+name: TestOps Reporting Pipeline
+
+on:
+  workflow_run:
+    workflows: ["Playwright E2E Tests"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      results_artifact:
+        description: "Name of the artifact containing JUnit XML results"
+        required: false
+        default: "allure-smoke"
+
+jobs:
+  report:
+    name: Generate TestOps Report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download test results artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "allure-*"
+          merge-multiple: true
+          path: results/
+
+      - name: Run reporting pipeline
+        run: |
+          python main.py \
+            --results results/ \
+            --output reports/dashboard.html \
+            --flaky-threshold 0.15
+
+      - name: Run tests
+        run: pytest tests/ -v
+
+      - name: Upload dashboard
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testops-dashboard-${{ github.run_id }}
+          path: reports/dashboard.html
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: reports/
+          destination_dir: testops

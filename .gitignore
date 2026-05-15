@@ -1,0 +1,17 @@
+# Build output and generated reports
+reports/
+output/
+*.pyc
+__pycache__/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
